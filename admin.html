@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Painel Admin - Startway</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/theme.css" rel="stylesheet">
+    <style>
+      /* small page-specific overrides (theme in css/theme.css) */
+      .btn-danger{ background: linear-gradient(90deg,#c21b3a,#ef4444) !important; border: none; }
+    </style>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="#">Painel Admin</a>
+    <div class="d-flex">
+      <small class="text-white opacity-75">Área administrativa</small>
+    </div>
+  </div>
+  </nav>
+
+  <div class="container mt-4">
+    <div class="row">
+      <div class="col-12">
+        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="mentors-tab" data-bs-toggle="tab" data-bs-target="#mentors" type="button" role="tab">Mentores</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="problems-tab" data-bs-toggle="tab" data-bs-target="#problems" type="button" role="tab">Problemas</button>
+          </li>
+        </ul>
+
+        <div class="tab-content border p-3 bg-white" id="adminTabsContent">
+          <div class="tab-pane fade show active" id="mentors" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="mb-0">Mentores</h5>
+              <div>
+                <select id="filterMentorStatus" class="form-select form-select-sm">
+                  <option value="all">Todos</option>
+                  <option value="em andamento">Em andamento</option>
+                  <option value="aprovado">Aprovado</option>
+                  <option value="negado">Negado</option>
+                </select>
+              </div>
+            </div>
+            <div id="mentorsContainer" class="row g-3"></div>
+          </div>
+
+          <div class="tab-pane fade" id="problems" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="mb-0">Problemas pendentes</h5>
+              <div>
+                <select id="filterProblemStatus" class="form-select form-select-sm">
+                  <option value="all">Todos</option>
+                  <option value="em andamento">Em andamento</option>
+                  <option value="aprovado">Aprovado</option>
+                  <option value="negado">Negado</option>
+                </select>
+              </div>
+            </div>
+            <div id="problemsContainer" class="row g-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="toastContainer"></div>
+  </div>
+
+  <script>
+  // helpers
+  function showToast(message, type='info'){
+    const id = 't'+Math.random().toString(36).slice(2,8);
+    const color = type==='success' ? 'bg-success text-white' : (type==='error' ? 'bg-danger text-white' : 'bg-secondary text-white');
+    const html = `<div id="${id}" class="toast ${color} p-2 mb-2" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex"><div class="toast-body">${message}</div><button type="button" class="btn-close btn-close-white ms-auto me-1" data-bs-dismiss="toast" aria-label="Fechar"></button></div></div>`;
+    const container = document.getElementById('toastContainer');
+    container.insertAdjacentHTML('beforeend', html);
+    const el = document.getElementById(id);
+    setTimeout(()=> el.remove(), 5000);
+  }
+
+  async function loadLists(){
+    const res = await fetch('admin_list.php');
+    const data = await res.json();
+    window._adminData = data;
+    renderMentors(data.mentores || []);
+    renderProblems(data.problemas || []);
+  }
+
+  function statusBadge(status){
+    status = (status||'').toLowerCase();
+    if(status==='aprovado') return '<span class="badge bg-success">Aprovado</span>';
+    if(status==='negado') return '<span class="badge bg-danger">Negado</span>';
+    if(status==='em andamento' || status==='pendente' || status==='') return '<span class="badge bg-warning text-dark">Em andamento</span>';
+    return `<span class="badge bg-secondary">${status}</span>`;
+  }
+
+  function renderMentors(list){
+    const out = document.getElementById('mentorsContainer');
+    const filter = document.getElementById('filterMentorStatus').value;
+    if(list.length===0){ out.innerHTML='<div class="col-12"><div class="alert alert-secondary">Nenhum mentor cadastrado</div></div>'; return; }
+    let html = '';
+    for(const m of list){
+      const status = m.status_validacao || '';
+      if(filter!=='all' && (status || '').toLowerCase() !== filter.toLowerCase()) continue;
+      html += `<div class="col-md-6 col-lg-4"><div class="card h-100 shadow-sm">
+        <div class="card-body d-flex flex-column">
+          <div class="d-flex align-items-start mb-2">
+            <div class="flex-grow-1">
+              <h5 class="card-title mb-0">${m.usuario_nome || '—'}</h5>
+              <small class="text-muted">${m.usuario_email || ''}</small>
+            </div>
+            <div>${statusBadge(status)}</div>
+          </div>
+          <p class="card-text small text-truncate">${m.minibio || ''}</p>
+          <p class="card-text small"><strong>Áreas:</strong> ${m.competencias || ''}</p>
+          <div class="mt-auto d-flex gap-2">
+            <button class="btn btn-sm btn-success" onclick="doAction('mentor',${m.id_mentor},'aprovado')">Aprovar</button>
+            <button class="btn btn-sm btn-danger" onclick="doAction('mentor',${m.id_mentor},'negado')">Reprovar</button>
+          </div>
+        </div></div></div>`;
+    }
+    out.innerHTML = html || '<div class="col-12"><div class="alert alert-secondary">Nenhum mentor no filtro</div></div>';
+  }
+
+  function renderProblems(list){
+    const out = document.getElementById('problemsContainer');
+    const filter = document.getElementById('filterProblemStatus').value;
+    if(list.length===0){ out.innerHTML='<div class="col-12"><div class="alert alert-secondary">Nenhum problema</div></div>'; return; }
+    let html = '';
+    for(const p of list){
+      const status = p.status_validacao || '';
+      if(filter!=='all' && (status||'').toLowerCase() !== filter.toLowerCase()) continue;
+      const publicos = (p.publicos || []).join(', ');
+      const impactos = (p.impactos || []).join(', ');
+      html += `<div class="col-12"><div class="card shadow-sm">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <h5 class="card-title mb-1">${p.titulo}</h5>
+              <small class="text-muted">${p.usuario_nome||p.id_usuario} — ${p.usuario_email||''} • ${p.data_registro || ''}</small>
+            </div>
+            <div>${statusBadge(status)}</div>
+          </div>
+          <p class="mt-2 mb-1"><strong>Descrição:</strong> ${p.descricao || ''}</p>
+          <div class="row small text-muted">
+            <div class="col-md-4"><strong>Públicos:</strong> ${publicos || p.publico_afetado || '-'}</div>
+            <div class="col-md-4"><strong>Pessoas:</strong> ${p.pessoas_afetadas || '-'}</div>
+            <div class="col-md-4"><strong>Impactos:</strong> ${impactos || '-'}</div>
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button class="btn btn-sm btn-success" onclick="doAction('problema',${p.id_problema},'aprovado')">Aprovar</button>
+            <button class="btn btn-sm btn-danger" onclick="doAction('problema',${p.id_problema},'negado')">Reprovar</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="toggleDetails(this)">Detalhes</button>
+          </div>
+          <div class="mt-3 d-none small text-muted details">
+            <div><strong>Localização:</strong> ${p.localizacao || '-'}</div>
+            <div><strong>Tempo existência:</strong> ${p.tempo_existencia || '-'}</div>
+            <div><strong>Tentativas anteriores:</strong> ${p.tentativas_anteriores ? 'Sim' : 'Não'} ${p.tentativas_anteriores_text ? ('— '+p.tentativas_anteriores_text) : ''}</div>
+            <div><strong>Categoria:</strong> ${p.categoria || '-'} • <strong>Prioridade:</strong> ${p.prioridade || '-'}</div>
+          </div>
+        </div>
+      </div></div>`;
+    }
+    out.innerHTML = html || '<div class="col-12"><div class="alert alert-secondary">Nenhum problema no filtro</div></div>';
+  }
+
+  function toggleDetails(btn){
+    const card = btn.closest('.card');
+    const det = card.querySelector('.details');
+    det.classList.toggle('d-none');
+  }
+
+  async function doAction(type,id,status){
+    if(!confirm('Confirma a ação?')) return;
+    const body = { type, id, status };
+    try{
+      const res = await fetch('admin_actions.php', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const j = await res.json();
+      if(j.success){ showToast(j.message || 'OK', 'success'); }
+      else { showToast(j.message || 'Erro', 'error'); }
+    }catch(e){ showToast('Erro na requisição','error'); }
+    loadLists();
+  }
+
+  document.getElementById('filterMentorStatus').addEventListener('change', ()=> renderMentors(window._adminData?.mentores || []));
+  document.getElementById('filterProblemStatus').addEventListener('change', ()=> renderProblems(window._adminData?.problemas || []));
+
+  loadLists();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

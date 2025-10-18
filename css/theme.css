@@ -1,0 +1,29 @@
+/* Theme variables and common overrides for STARTWAY */
+:root{
+  --primary-color: #001f3f;
+  --secondary-color: #0b3b6f;
+  --accent-color: #06b6d4;
+  --success-color: #10b981;
+  --warning-color: #f59e0b;
+  --danger-color: #ef4444;
+  --dark-color: #1f2937;
+  --light-color: #f8fafc;
+}
+
+/* Utility overrides */
+.text-primary { color: var(--primary-color) !important; }
+.btn-primary, .btn-primary-custom { background: linear-gradient(90deg,var(--primary-color),var(--secondary-color)) !important; border: none !important; }
+.btn-outline-primary { border-color: var(--primary-color) !important; color: var(--primary-color) !important; }
+
+/* Admin specific */
+.navbar.bg-primary{ background: var(--primary-color) !important; }
+.badge.bg-warning.text-dark{ background: linear-gradient(90deg,var(--secondary-color),var(--primary-color)) !important; color: #fff !important; }
+
+/* Form & index specific */
+.card-header-custom { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; }
+
+.form-control:focus { border-color: var(--primary-color); box-shadow: 0 0 0 0.2rem rgba(0,31,63,0.25); }
+
+/* Small tweaks */
+.card{ border-radius: 12px; }
+.feature-icon{ background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); }
